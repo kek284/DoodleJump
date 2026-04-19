@@ -1,0 +1,102 @@
+package com.kozub.view;
+
+import com.kozub.model.Platform;
+import com.kozub.model.PlatformManager;
+import com.kozub.model.Player;
+import com.kozub.model.World;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+
+import java.util.List;
+
+public class Renderer {
+    private Canvas canvas;
+    private GraphicsContext gc;
+    private double width;
+    private double height;
+
+    public Renderer(double width, double height) {
+        this.width = width;
+        this.height = height;
+        this.canvas = new Canvas(width, height);
+        this.gc = canvas.getGraphicsContext2D();
+    }
+
+    public Canvas getCanvas() {
+        return canvas;
+    }
+    public void draw(World world) {
+        gc.clearRect(0, 0, width, height);
+        drawBackground();
+        Camera cam = world.getCamera();
+        PlatformManager platformManager = world.getPlatformManager();
+        drawPlatforms(platformManager, cam);
+        Player player = world.getPlayer();
+        drawPlayer(player, cam);
+        drawScores(world);
+        if (world.isGameOver()) {
+            drawGameOver(world);
+        }
+    }
+
+    public void drawBackground() {
+        gc.setFill(Color.rgb(10, 10, 40));
+        gc.fillRect(0, 0, width, height);
+        gc.setFill(Color.WHITE);
+        for (int i = 0; i < 50; i++) {
+            double x = (i * 131) % width;      // фиксированные позиции
+            double y = (i * 253) % height;
+            gc.fillOval(x, y, 2, 2);
+        }
+    }
+    public void drawPlayer(Player player, Camera camera) {
+        double screenY = camera.worldToScreenY(player.getY());
+        double pl_X = player.getX();
+        double pl_Y = screenY;
+        double eyeSize = player.getWidth() * 0.15;
+        gc.setFill(Color.rgb(50, 50, 30));
+        gc.setFill(Color.WHITE);   // белки потом чёрные зрачки
+
+        gc.fillRect(pl_X, pl_Y, player.getWidth(),  player.getHeight());
+
+        gc.fillOval(pl_X + player.getWidth() * 0.2, pl_Y + player.getHeight() * 0.25,eyeSize, eyeSize);
+        gc.fillOval(pl_X + player.getWidth() * 0.6, pl_Y + player.getHeight() * 0.27,eyeSize, eyeSize);
+
+        gc.setFill(Color.BLACK);
+        double pupilSize = eyeSize * 0.5;
+        gc.fillOval(pl_X + player.getWidth() * 0.22,
+                pl_Y + player.getHeight() * 0.22,
+                pupilSize, pupilSize);
+        gc.fillOval(pl_X + player.getWidth() * 0.62,
+                pl_Y + player.getHeight() * 0.22,
+                pupilSize, pupilSize);
+    }
+    public void drawPlatforms(PlatformManager platformManager, Camera camera) {
+        List<Platform> platform = platformManager.getPlatforms();
+        for (Platform plat : platform) {
+            double screenY = camera.worldToScreenY(plat.getY());
+            if (screenY + plat.getHeight() > 0 && screenY < height) {
+                gc.setFill(Color.BROWN);
+                gc.fillRect(plat.getX(), screenY, plat.getWidth(),  plat.getHeight());
+            }
+        }
+    }
+    public void drawScores(World world) {
+        gc.setFill(Color.WHITE);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+        double scores = world.getScore();
+        gc.fillText("Scores: " + scores, 10, 40);    }
+
+    public void drawGameOver(World world) {
+        int scores = world.getScore();
+        gc.setFill(Color.RED);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 30));
+        gc.fillText("GAME OVER", width / 2 - 80, height / 2);
+        gc.setFont(Font.font("Arial", FontWeight.NORMAL, 16));
+        gc.fillText("Score: " + scores, width / 2 - 40, height / 2 + 40);
+        gc.fillText("Press R to restart", width / 2 - 70, height / 2 + 80);
+    }
+}
