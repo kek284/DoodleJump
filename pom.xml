@@ -22,4 +22,17 @@
             <version>25</version>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.1</version>
+                <configuration>
+                    <mainClass>com.kozub.GameApp</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

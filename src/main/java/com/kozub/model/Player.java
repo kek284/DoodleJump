@@ -3,33 +3,37 @@ package com.kozub.model;
 public class Player {
     private double x;
     private double y;
+    private double previousY;
     private double width, height;
     private double velocityX;
     private double velocityY;
     private boolean isOnPlatform;
-    private double GRAVITY = 0.2;  // было 0.1 (слишком медленно)
-    private double JUMP_POWER = -8.0;  // было -6.0
-
-    private double MOVE_SPEED = 3.0;
+    private static final double GRAVITY = 0.3;
+    private static final double JUMP_POWER = -12.0;
+    private static final double MOVE_SPEED = 5.0;
 
     public Player(double x, double y, double width, double height) {
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
+        this.previousY = y;
         this.velocityX = 0;
         this.velocityY = 0;
         this.isOnPlatform = false;
     }
 
     public void update() {
-        velocityY += GRAVITY;
+        previousY = y;
+
+        if (!isOnPlatform) {
+            velocityY += GRAVITY;
+        } else {
+            velocityY = 0;
+        }
+
         x += velocityX;
         y += velocityY;
-        // Не даём игроку улететь выше 0
-
-
-
     }
 
     public void jump() {
@@ -57,8 +61,9 @@ public class Player {
 
     public void landOnPlatform(double platformY) {
         this.y = platformY - this.height;
-        this.velocityY = 0;
-        isOnPlatform = true;
+        // Auto-bounce behavior: touching a platform immediately starts the next jump.
+        this.velocityY = JUMP_POWER;
+        isOnPlatform = false;
     }
     public void stopMoving() {
         velocityX = 0;
@@ -70,6 +75,9 @@ public class Player {
     }
     public double getY() {
         return y;
+    }
+    public double getPreviousY() {
+        return previousY;
     }
     public double getWidth() {
         return width;

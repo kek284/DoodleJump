@@ -6,10 +6,12 @@ import com.kozub.model.Player;
 import com.kozub.model.World;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import java.io.InputStream;
 import java.util.List;
 
 public class Renderer {
@@ -17,12 +19,14 @@ public class Renderer {
     private GraphicsContext gc;
     private double width;
     private double height;
+    private Image playerSprite;
 
     public Renderer(double width, double height) {
         this.width = width;
         this.height = height;
         this.canvas = new Canvas(width, height);
         this.gc = canvas.getGraphicsContext2D();
+        this.playerSprite = loadPlayerSprite();
     }
 
     public Canvas getCanvas() {
@@ -56,6 +60,12 @@ public class Renderer {
         double screenY = camera.worldToScreenY(player.getY());
         double pl_X = player.getX();
         double pl_Y = screenY;
+
+        if (playerSprite != null) {
+            gc.drawImage(playerSprite, pl_X, pl_Y, player.getWidth(), player.getHeight());
+            return;
+        }
+
         double eyeSize = player.getWidth() * 0.15;
         gc.setFill(Color.rgb(50, 50, 30));
         gc.setFill(Color.WHITE);   // белки потом чёрные зрачки
@@ -74,6 +84,30 @@ public class Renderer {
                 pl_Y + player.getHeight() * 0.22,
                 pupilSize, pupilSize);
     }
+
+    public static Image loadPlayerSprite() {
+        String[] candidatePaths = {"/player.png", "/3.png"};
+
+        for (String path : candidatePaths) {
+            try (InputStream stream = Renderer.class.getResourceAsStream(path)) {
+                if (stream == null) {
+                    continue;
+                }
+
+                Image image = new Image(stream);
+                if (image.isError() || image.getWidth() <= 0 || image.getHeight() <= 0) {
+                    continue;
+                }
+
+                return image;
+            } catch (Exception e) {
+                // ignore and try next
+            }
+        }
+
+        return null;
+    }
+
     public void drawPlatforms(PlatformManager platformManager, Camera camera) {
         List<Platform> platform = platformManager.getPlatforms();
         for (Platform plat : platform) {
