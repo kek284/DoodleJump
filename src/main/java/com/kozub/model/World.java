@@ -54,6 +54,7 @@ public class World {
             double currentFeetY = player.getY() + player.getHeight();
 
             Platform platform = platformManager.findLandingPlatform(
+
                     player.getX(),
                     player.getWidth(),
                     previousFeetY,
@@ -62,10 +63,15 @@ public class World {
 
             if (platform != null) {
                 player.landOnPlatform(platform.getY());
+                platform.onLanded();
+                if (!platform.isSolid()) {
+                    platformManager.getPlatforms().remove(platform);
+                }
+
             }
         }
     }
-
+ 
     private void syncGroundedState() {
         if (!player.isOnPlatform()) {
             return;

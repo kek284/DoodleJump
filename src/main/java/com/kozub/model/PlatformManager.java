@@ -1,6 +1,9 @@
 package com.kozub.model;
 
 
+import com.kozub.view.Camera;
+
+import java.lang.foreign.PaddingLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -15,6 +18,7 @@ public class PlatformManager {
     double platformHeight;
     double minDistance_Y;
     double maxDistance_Y;
+    double breakChance = 0.4;
 
 
     public PlatformManager(double gameWidth, double gameHeight,
@@ -37,20 +41,31 @@ public class PlatformManager {
         double currentY = playerY + 80;
         Platform startPlatform = new Platform(gameWidth / 2 - platformWidth / 2,
                 currentY, platformWidth, platformHeight);
+        startPlatform.setBreakAfterFirstLand(false);
         platformList.add(startPlatform);
+
         for (int i = 0; i < 10; i++) {
+
             currentY -= random.nextDouble(minDistance_Y, maxDistance_Y);
             double plat_x = random.nextDouble(50, gameWidth - platformWidth - 50);
             Platform p = new Platform(plat_x, currentY, platformWidth, platformHeight);
+            boolean isBreak = random.nextDouble() < breakChance;
+            p.setBreakAfterFirstLand(isBreak);
             platformList.add(p);
         }
     }
+
     public void generatePlatformAbove(double currentHighestY) {
+
         double newY = currentHighestY - random.nextDouble(minDistance_Y, maxDistance_Y);
         double plat_x = random.nextDouble(50, gameWidth - platformWidth - 50);
         Platform p = new Platform(plat_x, newY, platformWidth, platformHeight);
+        boolean isBreak = random.nextDouble() < breakChance;
+        p.setBreakAfterFirstLand(isBreak);
         platformList.add(p);
+
     }
+
 
     public void removePlatformsBelow(double cameraY) {
         platformList.removeIf(platform -> platform.getY() > cameraY + gameHeight + 100);
@@ -62,6 +77,9 @@ public class PlatformManager {
         double minCrossedY = Double.MAX_VALUE;
 
         for (Platform platform : platformList) {
+            if (!platform.canOnLand()) {
+                continue;
+            }
             double platformY = platform.getY();
             double platformX = platform.getX();
             double platformRight = platformX + platform.getWidth();
@@ -85,6 +103,9 @@ public class PlatformManager {
         double epsilon = 0.5;
 
         for (Platform platform : platformList) {
+            if (!platform.isSolid()) {
+                continue;
+            }
             double platformTop = platform.getY();
             double platformLeft = platform.getX();
             double platformRight = platformLeft + platform.getWidth();

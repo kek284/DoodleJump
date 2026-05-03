@@ -9,12 +9,14 @@ import com.almasb.fxgl.app.GameSettings;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 
+
 import static com.almasb.fxgl.dsl.FXGL.getGameScene;
 import static com.almasb.fxgl.dsl.FXGL.getInput;
 
 public class GameApp extends GameApplication {
 
-    private static final double PLAYER_SPRITE_SCALE = 1.0 / 2.0;
+    private static final double PLAYER_SPRITE_SCALE = 1.0 / 50.0;
+
 
     private World world;
     private Renderer renderer;
@@ -32,6 +34,8 @@ public class GameApp extends GameApplication {
     @Override
     protected void initGame() {
         Image playerSprite = Renderer.loadPlayerSprite();
+        Image BG = Renderer.load_bg();
+
         if (playerSprite != null) {
             playerWidth = Math.max(1.0, playerSprite.getWidth() * PLAYER_SPRITE_SCALE);
             playerHeight = Math.max(1.0, playerSprite.getHeight() * PLAYER_SPRITE_SCALE);

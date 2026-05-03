@@ -2,6 +2,7 @@ package com.kozub.controller;
 
 import com.kozub.model.Player;
 import javafx.scene.input.KeyCode;
+import javafx.scene.media.AudioClip
 
 public class InputHandler {
     private boolean leftPressed = false;

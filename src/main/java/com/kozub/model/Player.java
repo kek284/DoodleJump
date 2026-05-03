@@ -61,7 +61,6 @@ public class Player {
 
     public void landOnPlatform(double platformY) {
         this.y = platformY - this.height;
-        // Auto-bounce behavior: touching a platform immediately starts the next jump.
         this.velocityY = JUMP_POWER;
         isOnPlatform = false;
     }

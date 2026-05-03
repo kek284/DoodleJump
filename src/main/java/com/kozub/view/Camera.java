@@ -21,7 +21,7 @@ public class Camera {
         // Камера следует за самой высокой точкой
         y = maxHeight - screenHeight / 2;
 
-        System.out.println("Camera: playerY=" + playerY + ", maxHeight=" + maxHeight + ", y=" + y);
+        //ystem.out.println("Camera: playerY=" + playerY + ", maxHeight=" + maxHeight + ", y=" + y);
     }
 
     public double getY() {
