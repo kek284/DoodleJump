@@ -1,4 +1,5 @@
 package com.kozub.model;
+import com.kozub.controller.InputHandler;
 import com.kozub.view.Camera;
 
 public class World {
@@ -8,9 +9,15 @@ public class World {
     double gameWidth;
     double gameHeight;
     int score;
+    String playerName = "";
     boolean isGameOver;
+    boolean start;
+    private boolean landedThisFrame;
+    private boolean brokePlatformThisFrame;
+    private boolean springThisFrame;
     private final double startPlayerY;
     private double bestPlayerY;
+    private static final int SPRING_MIN_SCORE = 500;
 
 
 
@@ -30,12 +37,27 @@ public class World {
         this.bestPlayerY = playerStartY;
         this.score = 0;
         this.isGameOver = false;
+        this.landedThisFrame = false;
+        this.brokePlatformThisFrame = false;
+        this.springThisFrame = false;
+        this.start = false;
+    }
+
+    public void startGame() {
+        this.start = true;
     }
 
     public void update() {
+        if (!start) {
+            return;
+        }
         if (isGameOver) {
             return;
         }
+
+        landedThisFrame = false;
+        brokePlatformThisFrame = false;
+        springThisFrame = false;
 
         syncGroundedState();
         player.update();
@@ -43,8 +65,8 @@ public class World {
 
         checkCollisions();
         camera.update(player.getY());
-        platformManager.update(player.getY(), camera.getY());
         updateScore();
+        platformManager.update(player.getY(), camera.getY(), score);
         checkGameOver();
     }
 
@@ -63,13 +85,39 @@ public class World {
 
             if (platform != null) {
                 player.landOnPlatform(platform.getY());
-                platform.onLanded();
+                boolean brokePlatform = platform.onLanded();
+                boolean platwithspring = platform.getSpring();
+                if (platwithspring) {
+                    player.superjump();
+                    springThisFrame = true;
+                }
                 if (!platform.isSolid()) {
                     platformManager.getPlatforms().remove(platform);
                 }
 
+                landedThisFrame = true;
+                brokePlatformThisFrame = brokePlatformThisFrame || brokePlatform;
+
             }
         }
+    }
+
+    public boolean consumeLandedThisFrame() {
+        boolean value = landedThisFrame;
+        landedThisFrame = false;
+        return value;
+    }
+
+    public boolean consumeBrokePlatformThisFrame() {
+        boolean value = brokePlatformThisFrame;
+        brokePlatformThisFrame = false;
+        return value;
+    }
+
+    public boolean consumeSpringThisFrame() {
+        boolean value = springThisFrame;
+        springThisFrame = false;
+        return value;
     }
  
     private void syncGroundedState() {
@@ -88,7 +136,9 @@ public class World {
             player.setOnPlatform(false);
         }
     }
-
+    private boolean checkEnter (InputHandler in) {
+        return in.isEnter();
+    }
     private void checkGameOver() {
         if (player.getY() > camera.getY() + gameHeight + 200) {
             isGameOver = true;
@@ -120,9 +170,28 @@ public class World {
     public int getScore() {
         return score;
     }
+    public boolean isStart() {return start;}
 
     public boolean isGameOver() {
         return isGameOver;
     }
+    public String getPlayerName() {
+        return playerName == null ? "" : playerName;
+    }
 
+    public void setPlayerName(String name) {
+        if (name == null) {
+            this.playerName = "";
+            return;
+        }
+        String trimmed = name.trim();
+        if (trimmed.isEmpty()) {
+            this.playerName = "";
+            return;
+        }
+        this.playerName = trimmed;
+    }
+    public boolean canStartMakeSpring(int score) {
+        return score >= SPRING_MIN_SCORE;
+    }
 }

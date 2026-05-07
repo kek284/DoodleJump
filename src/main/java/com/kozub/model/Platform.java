@@ -6,6 +6,7 @@ public class Platform {
     private double width, height;
     private boolean isSolid;
     private boolean breakAfterFirstLand;
+    private boolean springType;
 
     public Platform (double x, double y, double width, double height) {
         this.x = x;
@@ -37,11 +38,18 @@ public class Platform {
     public void setBreakAfterFirstLand(boolean breakAfterFirstLand) {
         this.breakAfterFirstLand = breakAfterFirstLand;
     };
-    public void onLanded() {
+    public boolean onLanded() {
         if (breakAfterFirstLand) {
             isSolid = false;
+            return true;
         }
+        return false;
     }
+
+    public void setSpringType(boolean springType) {
+        this.springType = springType;
+    };
+    public boolean getSpring () {return springType;}
     public boolean getBreakAfter() { return breakAfterFirstLand;}
 
     public boolean canOnLand() {

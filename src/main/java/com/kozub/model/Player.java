@@ -10,6 +10,8 @@ public class Player {
     private boolean isOnPlatform;
     private static final double GRAVITY = 0.3;
     private static final double JUMP_POWER = -12.0;
+    private static final double JUMP_SUPER = -20.0;
+
     private static final double MOVE_SPEED = 5.0;
 
     public Player(double x, double y, double width, double height) {
@@ -41,6 +43,10 @@ public class Player {
             velocityY = JUMP_POWER;
             isOnPlatform = false;
         }
+    }
+    public void superjump() {
+        velocityY = JUMP_SUPER;
+        isOnPlatform = false;
     }
 
     public void moveLeft() {

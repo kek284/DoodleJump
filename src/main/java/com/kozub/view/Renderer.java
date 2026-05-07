@@ -3,6 +3,7 @@ package com.kozub.view;
 import com.kozub.model.Platform;
 import com.kozub.model.PlatformManager;
 import com.kozub.model.Player;
+import com.kozub.model.ScoreEntry;
 import com.kozub.model.World;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -10,10 +11,14 @@ import javafx.scene.image.Image;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import kotlin._Assertions;
 
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Renderer {
@@ -27,6 +32,10 @@ public class Renderer {
     private Image BG;
     private Image PLAT_form;
     private Image BREAK_PLAT;
+    private Image SPRING_PLAT;
+
+
+    private List<ScoreEntry> topScores = Collections.emptyList();
 
 
 
@@ -39,23 +48,117 @@ public class Renderer {
         this.BG = load_bg();
         this.PLAT_form = load_platform();
         this.BREAK_PLAT = load_break_platform();
+        this.SPRING_PLAT = load_platform_sp();
     }
 
     public Canvas getCanvas() {
         return canvas;
     }
+
+    public void setTopScores(List<ScoreEntry> topScores) {
+        if (topScores == null || topScores.isEmpty()) {
+            this.topScores = Collections.emptyList();
+            return;
+        }
+        this.topScores = new ArrayList<>(topScores);
+    }
+
     public void draw(World world) {
         gc.clearRect(0, 0, width, height);
         drawBackground();
+
+        if (!world.isStart()) {
+            draw_start(world);
+            drawTopScores();
+            return;
+        }
+
         Camera cam = world.getCamera();
         PlatformManager platformManager = world.getPlatformManager();
         drawPlatforms(platformManager, cam);
         Player player = world.getPlayer();
         drawPlayer(player, cam);
         drawScores(world);
+        drawTopScores();
         if (world.isGameOver()) {
             drawGameOver(world);
         }
+    }
+
+    private void drawTopScores() {
+        if (topScores == null || topScores.isEmpty()) {
+            return;
+        }
+
+        double panelW = 150;
+        double panelX = width - panelW - 10;
+        double panelY = 10;
+        double rowH = 18;
+        double panelH = 28 + rowH * Math.min(5, topScores.size()) + 12;
+
+        gc.setFill(Color.rgb(0, 0, 0, 0.55));
+        gc.fillRoundRect(panelX, panelY, panelW, panelH, 12, 12);
+        gc.setStroke(Color.GREEN);
+        gc.setLineWidth(2);
+        gc.strokeRoundRect(panelX, panelY, panelW, panelH, 12, 12);
+
+        gc.setFill(Color.WHITE);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 14));
+        gc.fillText("TOP 5", panelX + 10, panelY + 20);
+
+        gc.setFont(Font.font("Arial", FontWeight.NORMAL, 12));
+        double y = panelY + 20 + 18;
+        int limit = Math.min(5, topScores.size());
+        for (int i = 0; i < limit; i++) {
+            ScoreEntry entry = topScores.get(i);
+            String name = entry.getName() == null ? "" : entry.getName();
+            if (name.length() > 10) {
+                name = name.substring(0, 10) + "…";
+            }
+            gc.fillText((i + 1) + ". " + name + "  " + entry.getScore(), panelX + 10, y);
+            y += rowH;
+        }
+    }
+
+    public void draw_start(World world) {
+        String title = "Start";
+        Font titleFont = Font.font("Arial", FontWeight.BOLD, 30);
+
+        Text titleText = new Text(title);
+        titleText.setFont(titleFont);
+        double titleW = titleText.getLayoutBounds().getWidth();
+        double titleH = titleText.getLayoutBounds().getHeight();
+
+        double paddingX = 22;
+        double paddingY = 12;
+        double buttonW = titleW + paddingX * 2;
+        double buttonH = titleH + 20 + paddingY * 2;
+        double buttonX = (width - buttonW) / 2.0;
+        double buttonY = (height - buttonH) / 2.0 - 20;
+
+        gc.setFill(Color.rgb(0, 0, 0, 0.55));
+        gc.fillRoundRect(buttonX, buttonY, buttonW, buttonH, 12, 12);
+        gc.setStroke(Color.GREEN);
+        gc.setLineWidth(2);
+        gc.strokeRoundRect(buttonX, buttonY, buttonW, buttonH, 12, 12);
+
+        gc.setFill(Color.GREEN);
+        gc.setFont(titleFont);
+        double titleX = (width - titleW) / 2.0;
+        double titleBaselineY = buttonY + paddingY + titleH;
+        gc.fillText(title, titleX, titleBaselineY);
+
+        String hint = "Press ENTER to start";
+        Font hintFont = Font.font("Arial", FontWeight.BOLD, 16);
+        Text hintText = new Text(hint);
+        hintText.setFont(hintFont);
+        double hintW = hintText.getLayoutBounds().getWidth();
+
+        gc.setFont(hintFont);
+        double hintX = (width - hintW) / 2.0;
+        double hintBaselineY = buttonY + buttonH + 60;
+        gc.fillText(hint, hintX, hintBaselineY);
+
     }
 
     public void drawBackground() {
@@ -133,7 +236,7 @@ public class Renderer {
     }
 
     public static Image load_bg() {
-        String[] candidatePaths = {"/plat_5.png"};
+        String[] candidatePaths = {"/plat_7.png"};
 
         for (String path : candidatePaths) {
             try (InputStream stream = Renderer.class.getResourceAsStream(path)) {
@@ -180,6 +283,30 @@ public class Renderer {
 
     public static Image load_platform() {
         String[] candidatePaths = {"/plat.png"};
+
+        for (String path : candidatePaths) {
+            try (InputStream stream = Renderer.class.getResourceAsStream(path)) {
+                if (stream == null) {
+                    continue;
+                }
+
+                Image image = new Image(stream);
+                if (image.isError() || image.getWidth() <= 0 || image.getHeight() <= 0) {
+                    continue;
+                }
+
+                return cropTransparentBorders(image);
+            } catch (Exception e) {
+                // ignore and try next
+            }
+        }
+
+        return null;
+    }
+
+
+    public static Image load_platform_sp() {
+        String[] candidatePaths = {"/jump_plat.png"};
 
         for (String path : candidatePaths) {
             try (InputStream stream = Renderer.class.getResourceAsStream(path)) {
@@ -258,6 +385,10 @@ public class Renderer {
                 if (!plat.isSolid()) {
                     continue;
                 }
+                if (plat.getSpring()) {
+                    gc.drawImage(SPRING_PLAT, plat.getX(), screenY, plat.getWidth(), plat.getHeight());
+
+                }
                 if(plat.getBreakAfter()) {
                     gc.drawImage(BREAK_PLAT, plat.getX(), screenY, plat.getWidth(), plat.getHeight());
 
@@ -275,6 +406,10 @@ public class Renderer {
     public void drawScores(World world) {
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+        String playerName = world.getPlayerName();
+        if (playerName != null && !playerName.trim().isEmpty()) {
+            gc.fillText("Player: " + playerName, 10, 20);
+        }
         double scores = world.getScore();
         gc.fillText("Scores: " + scores, 10, 40);    }
 

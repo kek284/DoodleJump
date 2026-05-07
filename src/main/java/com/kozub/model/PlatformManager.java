@@ -2,8 +2,6 @@ package com.kozub.model;
 
 
 import com.kozub.view.Camera;
-
-import java.lang.foreign.PaddingLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -19,6 +17,8 @@ public class PlatformManager {
     double minDistance_Y;
     double maxDistance_Y;
     double breakChance = 0.4;
+    double springChance = 0.1;
+    int springMinScore = 500;
 
 
     public PlatformManager(double gameWidth, double gameHeight,
@@ -50,6 +50,7 @@ public class PlatformManager {
             double plat_x = random.nextDouble(50, gameWidth - platformWidth - 50);
             Platform p = new Platform(plat_x, currentY, platformWidth, platformHeight);
             boolean isBreak = random.nextDouble() < breakChance;
+
             p.setBreakAfterFirstLand(isBreak);
             platformList.add(p);
         }
@@ -61,6 +62,8 @@ public class PlatformManager {
         double plat_x = random.nextDouble(50, gameWidth - platformWidth - 50);
         Platform p = new Platform(plat_x, newY, platformWidth, platformHeight);
         boolean isBreak = random.nextDouble() < breakChance;
+        boolean isSpring = random.nextDouble() < springChance;
+        p.setSpringType(isSpring && !isBreak);
         p.setBreakAfterFirstLand(isBreak);
         platformList.add(p);
 
@@ -144,6 +147,14 @@ public class PlatformManager {
         if (highestPlatformY > cameraY - 200) {
             generatePlatformAbove(highestPlatformY);
         }
+    }
+
+    public void update(double playerY, double cameraY, int score) {
+        boolean allowSprings = score >= springMinScore;
+        double oldSpringChance = springChance;
+        springChance = allowSprings ? oldSpringChance : 0.0;
+        update(playerY, cameraY);
+        springChance = oldSpringChance;
     }
 
 
