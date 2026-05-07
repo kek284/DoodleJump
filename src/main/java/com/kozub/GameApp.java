@@ -12,9 +12,15 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.media.AudioClip;
 
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static com.almasb.fxgl.dsl.FXGL.getGameScene;
 import static com.almasb.fxgl.dsl.FXGL.getInput;
@@ -23,6 +29,10 @@ public class GameApp extends GameApplication {
 
     private static final double PLAYER_SPRITE_SCALE = 1.0 / 50.0;
     private static final double PLATFORM_TARGET_WIDTH = 65.0;
+    private static final Path SCORES_FILE = Paths.get(
+            System.getProperty("user.dir"),
+            "scores.txt"
+    );
 
     private World world;
     private Renderer renderer;
@@ -34,6 +44,7 @@ public class GameApp extends GameApplication {
 
     private String playerName = "";
     private final List<ScoreEntry> topScores = new ArrayList<>();
+    private final Map<String, Integer> bestScoresByPlayer = new HashMap<>();
 
 
     private AudioClip landSfx;
@@ -78,14 +89,15 @@ public class GameApp extends GameApplication {
         }
         double startPlayerX = (400 - playerWidth) / 2.0;
 
-        // Создаём мир
         world = new World(400, 600, playerWidth, playerHeight, startPlayerX, 500, platformWidth, platformHeight, 60, 120);
 
-        // Создаём рендерер
         renderer = new Renderer(400, 600);
         renderer.setTopScores(topScores);
+        renderer.setCurrentPlayerRanking(playerName, null, null);
 
-        // Добавляем Canvas в сцену FXGL
+        loadScores();
+        refreshScoreboardFor(playerName);
+
         getGameScene().addUINode(renderer.getCanvas());
 
         // Создаём обработчик ввода
@@ -93,7 +105,7 @@ public class GameApp extends GameApplication {
 
         startBgmIfPresent();
 
-        // Регистрируем обработку клавиш
+        // обработка клавиш
         setupInput();
 
     }
@@ -174,6 +186,13 @@ public class GameApp extends GameApplication {
             }
         }, KeyCode.R);
 
+        getInput().addAction(new UserAction("ChangePlayer") {
+            @Override
+            protected void onActionBegin() {
+                changePlayer();
+            }
+        }, KeyCode.C);
+
         getInput().addAction(new UserAction("Start") {
             @Override
             protected void onActionBegin() {
@@ -189,6 +208,7 @@ public class GameApp extends GameApplication {
                 requestPlayerAndStart();
             } else {
                 world.setPlayerName(playerName);
+                refreshScoreboardFor(playerName);
                 world.startGame();
             }
         }
@@ -235,12 +255,74 @@ public class GameApp extends GameApplication {
             name = "Player";
         }
 
-        topScores.add(new ScoreEntry(name, world.getScore()));
-        topScores.sort(Comparator.comparingInt(ScoreEntry::getScore).reversed());
-        if (topScores.size() > 5) {
-            topScores.subList(5, topScores.size()).clear();
+        int score = world.getScore();
+        bestScoresByPlayer.merge(name, score, Math::max);
+        saveScores();
+        refreshScoreboardFor(name);
+    }
+
+    private void loadScores() {
+        if (!Files.exists(SCORES_FILE)) {
+            return;
+        }
+
+        try {
+            for (String line : Files.readAllLines(SCORES_FILE, StandardCharsets.UTF_8)) {
+                int eq = line.lastIndexOf('=');
+                String name = line.substring(0, eq).trim();
+                int score = Integer.parseInt(line.substring(eq + 1).trim());
+                bestScoresByPlayer.merge(name, score, Math::max);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void saveScores() {
+        try {
+            StringBuilder sb = new StringBuilder();
+            for (var entry : bestScoresByPlayer.entrySet()) {
+                sb.append(entry.getKey()).append('=').append(entry.getValue()).append('\n');
+            }
+
+            Files.writeString(SCORES_FILE, sb.toString(), StandardCharsets.UTF_8);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void refreshScoreboardFor(String currentPlayerName) {
+        var entries = bestScoresByPlayer.entrySet();
+
+        Comparator<ScoreEntry> byScoreDescThenName =
+                Comparator.comparingInt(ScoreEntry::getScore).reversed()
+                        .thenComparing(ScoreEntry::getName, String.CASE_INSENSITIVE_ORDER);
+
+        List<ScoreEntry> ranking = entries.stream().map(e -> new ScoreEntry(e.getKey(), e.getValue())).sorted(byScoreDescThenName).toList();
+        topScores.clear();
+        int limit = Math.min(5, ranking.size());
+        for (int i = 0; i < limit; i++) {
+            topScores.add(ranking.get(i));
         }
         renderer.setTopScores(topScores);
+
+        if (currentPlayerName == null || currentPlayerName.trim().isEmpty()) {
+            renderer.setCurrentPlayerRanking("", null, null);
+            return;
+        }
+
+        Integer best = bestScoresByPlayer.get(currentPlayerName);
+        if (best == null) {
+            renderer.setCurrentPlayerRanking(currentPlayerName, null, null);
+            return;
+        }
+
+        int rank = -1;
+        for (int i = 0; i < ranking.size(); i++) {
+            if (currentPlayerName.equals(ranking.get(i).getName())) {
+                rank = i + 1;
+                break;
+            }
+        }
+        renderer.setCurrentPlayerRanking(currentPlayerName, rank > 0 ? rank : null, best);
     }
 
 
@@ -258,16 +340,33 @@ public class GameApp extends GameApplication {
 
     }
 
+    private void changePlayer() {
+        if (world == null || !world.isGameOver()) {
+            return;
+        }
+
+        playerName = "";
+        renderer.setCurrentPlayerRanking("", null, null);
+
+        double startPlayerX = (400 - playerWidth) / 2.0;
+        world = new World(400, 600, playerWidth, playerHeight, startPlayerX, 500, platformWidth, platformHeight, 60, 120);
+        inputHandler = new InputHandler();
+
+        requestPlayerAndStart();
+    }
+
     private void initAudio() {
         //landSfx = loadClip("/sound/land.wav");
         breakSfx = loadClip("/sound/oi.wav");
         deathSfx = loadClip("/sound/death.wav");
         jumpSfx = loadClip("/sound/jump.wav");
         springSfx = loadClip("/sound/ogo.wav");
-        bgm = loadClip("/sound/545bgm.wav");
+        bgm = loadClip("/sound/4bgm.wav");
 
         // Прыжок/отскок: делаем потише
         setClipVolume(landSfx, 0.25);
+        setClipVolume(bgm, 0.1);
+
         setClipVolume(jumpSfx, 1.25);
 
         deathSfxPlayed = false;
@@ -316,6 +415,7 @@ public class GameApp extends GameApplication {
             }
             playerName = trimmed;
             world.setPlayerName(playerName);
+            refreshScoreboardFor(playerName);
             world.startGame();
         });
     }

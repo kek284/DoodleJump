@@ -36,6 +36,9 @@ public class Renderer {
 
 
     private List<ScoreEntry> topScores = Collections.emptyList();
+    private String currentPlayerName = "";
+    private Integer currentPlayerRank;
+    private Integer currentPlayerBestScore;
 
 
 
@@ -61,6 +64,12 @@ public class Renderer {
             return;
         }
         this.topScores = new ArrayList<>(topScores);
+    }
+
+    public void setCurrentPlayerRanking(String name, Integer rank, Integer bestScore) {
+        this.currentPlayerName = name == null ? "" : name;
+        this.currentPlayerRank = rank;
+        this.currentPlayerBestScore = bestScore;
     }
 
     public void draw(World world) {
@@ -94,7 +103,13 @@ public class Renderer {
         double panelX = width - panelW - 10;
         double panelY = 10;
         double rowH = 18;
-        double panelH = 28 + rowH * Math.min(5, topScores.size()) + 12;
+        int limit = Math.min(5, topScores.size());
+        boolean showYou = currentPlayerRank != null
+                && currentPlayerBestScore != null
+                && currentPlayerName != null
+                && !currentPlayerName.trim().isEmpty();
+
+        double panelH = 28 + rowH * (limit + (showYou ? 1 : 0)) + 12;
 
         gc.setFill(Color.rgb(0, 0, 0, 0.55));
         gc.fillRoundRect(panelX, panelY, panelW, panelH, 12, 12);
@@ -108,7 +123,6 @@ public class Renderer {
 
         gc.setFont(Font.font("Arial", FontWeight.NORMAL, 12));
         double y = panelY + 20 + 18;
-        int limit = Math.min(5, topScores.size());
         for (int i = 0; i < limit; i++) {
             ScoreEntry entry = topScores.get(i);
             String name = entry.getName() == null ? "" : entry.getName();
@@ -117,6 +131,16 @@ public class Renderer {
             }
             gc.fillText((i + 1) + ". " + name + "  " + entry.getScore(), panelX + 10, y);
             y += rowH;
+        }
+
+        if (showYou) {
+            gc.setFill(Color.GREEN);
+            String youName = currentPlayerName.trim();
+            if (youName.length() > 10) {
+                youName = youName.substring(0, 10) + "…";
+            }
+            gc.fillText("YOU: #" + currentPlayerRank + "  " + youName + "  " + currentPlayerBestScore,
+                    panelX + 10, y);
         }
     }
 
@@ -385,16 +409,18 @@ public class Renderer {
                 if (!plat.isSolid()) {
                     continue;
                 }
+
+                Image sprite;
                 if (plat.getSpring()) {
-                    gc.drawImage(SPRING_PLAT, plat.getX(), screenY, plat.getWidth(), plat.getHeight());
-
+                    sprite = SPRING_PLAT;
+                } else if (plat.getBreakAfter()) {
+                    sprite = BREAK_PLAT;
+                } else {
+                    sprite = PLAT_form;
                 }
-                if(plat.getBreakAfter()) {
-                    gc.drawImage(BREAK_PLAT, plat.getX(), screenY, plat.getWidth(), plat.getHeight());
 
-                }
-                else if (PLAT_form != null) {
-                    gc.drawImage(PLAT_form, plat.getX(), screenY, plat.getWidth(), plat.getHeight());
+                if (sprite != null) {
+                    gc.drawImage(sprite, plat.getX(), screenY, plat.getWidth(), plat.getHeight());
                 } else {
                     gc.setFill(Color.BROWN);
                     gc.fillRect(plat.getX(), screenY, plat.getWidth(), plat.getHeight());
@@ -421,5 +447,6 @@ public class Renderer {
         gc.setFont(Font.font("Arial", FontWeight.NORMAL, 16));
         gc.fillText("Score: " + scores, width / 2 - 40, height / 2 + 40);
         gc.fillText("Press R to restart", width / 2 - 70, height / 2 + 80);
+        gc.fillText("Press C to change player", width / 2 - 95, height / 2 + 105);
     }
 }
